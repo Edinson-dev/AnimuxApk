@@ -14,6 +14,7 @@ import Skeleton from './components/ui/Skeleton';
 import Toast, { toast } from './components/ui/Toast';
 import NewsBanner from './components/ui/NewsBanner';
 import CommunityCard from './components/ui/CommunityCard';
+import { MaintenanceModal, MaintenanceBanner } from './components/ui/MaintenanceNotice';
 import FilterControls from './components/ui/FilterControls';
 import NativeAdCard from './components/ui/NativeAdCard';
 import PrerollAd from './components/ui/PrerollAd';
@@ -608,6 +609,8 @@ export default function App() {
                   onResetFilters={handleResetFilters}
                 />
 
+                <MaintenanceBanner onGoToLiveTv={setActiveCategory} />
+
                 <CommunityCard />
 
                 {isKidsMode ? (
@@ -943,6 +946,7 @@ export default function App() {
 
       <Toast />
       <NewsBanner />
+      <MaintenanceModal onGoToLiveTv={setActiveCategory} />
 
       {/* Pre-roll Ad Overlay */}
       {showPreroll && pendingChannel && (

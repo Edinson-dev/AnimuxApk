@@ -18,12 +18,12 @@ function versionTrackerPlugin() {
           version: pkg.version || '1.6',
           buildTime: buildTimestamp,
           buildDate: new Date(buildTimestamp).toISOString(),
-          title: '¡Actualización de la Plataforma!',
-          message: 'En estos momentos se está realizando una actualización en la plataforma. Se han aplicado mejoras en velocidad, nuevos canales y novedades listas para disfrutar.',
+          title: 'Aviso Importante de la Plataforma',
+          message: 'Todo el contenido en vivo funciona con normalidad, excepto Películas (VOD) y Series que se encuentran en mantenimiento temporal y pronto se retomarán.',
           highlights: [
-            '⚡ Servidores y velocidad optimizados',
-            '🎬 Nuevos canales, series y películas agregados',
-            '🛡️ Mayor estabilidad y reproducción fluida'
+            '🛡️ TV Abierta y canales en vivo funcionando al 100%',
+            '🎬 Películas (VOD) y Series en pausa temporal — volverán pronto',
+            '⚡ Anuncios deshabilitados para mayor fluidez y rendimiento'
           ]
         }
         const pubDir = path.resolve(__dirname, 'public')

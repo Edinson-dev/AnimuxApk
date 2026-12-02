@@ -32,14 +32,14 @@ export default function PlatformUpdateModal({
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 sm:p-6 animate-fade-in">
-      {/* Backdrop con desenfoque de cristal */}
+      {/* Backdrop con desenfoque oscuro */}
       <div 
-        className="absolute inset-0 bg-black/85 backdrop-blur-xl"
+        className="absolute inset-0 bg-black/90 backdrop-blur-xl"
         onClick={onClose}
       />
 
       {/* Card del Pop-up */}
-      <div className="relative w-full max-w-lg bg-[#0c0c12]/98 border border-rose-500/30 rounded-[2.5rem] shadow-[0_25px_80px_rgba(225,29,72,0.25)] overflow-hidden animate-slide-up">
+      <div className="relative w-full max-w-lg bg-[#0a0a0f] border border-rose-500/40 rounded-[2.5rem] shadow-[0_25px_90px_rgba(0,0,0,0.95)] overflow-hidden animate-slide-up">
         
         {/* Barra superior con gradiente neón animado */}
         <div className="h-1.5 w-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 animate-loading-bar" />
@@ -87,14 +87,14 @@ export default function PlatformUpdateModal({
           </div>
 
           {/* Mensaje descriptivo */}
-          <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-medium bg-white/[0.02] p-3.5 rounded-2xl border border-white/5">
+          <p className="text-xs sm:text-sm text-gray-200 leading-relaxed font-medium bg-[#12121a] p-3.5 rounded-2xl border border-white/10">
             {noticeData.message}
           </p>
 
           {/* Lista de mejoras destacadas */}
           <div className="space-y-2">
             <div className="text-[10px] font-black uppercase tracking-wider text-gray-400 px-1">
-              {isInstalled ? 'Novedades aplicadas:' : 'Mejoras en proceso:'}
+              {isInstalled ? 'Estado de la plataforma:' : 'Información importante:'}
             </div>
 
             <div className="grid grid-cols-1 gap-2">
@@ -105,7 +105,7 @@ export default function PlatformUpdateModal({
                 return (
                   <div 
                     key={idx}
-                    className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition-colors"
+                    className="flex items-center gap-3 p-2.5 rounded-xl bg-[#14141d] border border-white/10 hover:border-white/20 transition-colors"
                   >
                     <div className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0">
                       <IconComponent className="w-3.5 h-3.5 text-rose-400" />

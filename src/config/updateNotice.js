@@ -24,15 +24,15 @@ export const UPDATE_NOTICE_CONFIG = {
   checkIntervalSeconds: 30,
 
   // Títulos y textos por defecto
-  title: '¡Actualización de la Plataforma!',
-  statusBadge: 'EN ESTOS MOMENTOS',
-  liveMessage: 'En estos momentos se está realizando una actualización en la plataforma. se deshabilitaron los anuncios ADS para mejor rendimiento.',
-  welcomeMessage: '¡La plataforma ha sido actualizada con éxito! Disfruta de la mejor calidad, mayor fluidez y contenido renovado.',
+  title: 'Aviso Importante de la Plataforma',
+  statusBadge: 'ESTADO DEL SERVICIO',
+  liveMessage: 'Todo el contenido en vivo funciona con normalidad, excepto las secciones de Películas (VOD) y Series que se encuentran en mantenimiento temporal y pronto se retomarán.',
+  welcomeMessage: 'Todo funciona con normalidad (TV Abierta y canales en vivo), excepto Películas (VOD) y Series que pronto se retomarán. ¡Gracias por tu paciencia!',
 
   // Puntos clave de la actualización que se muestran en el Pop-up
   highlights: [
-    { icon: 'Zap', text: 'Servidores y velocidad de streaming optimizados' },
-    { icon: 'Film', text: 'Nuevos canales, películas y series agregados' },
-    { icon: 'ShieldCheck', text: 'Mayor estabilidad y corrección de reproducción' }
+    { icon: 'ShieldCheck', text: 'TV Abierta y canales en vivo funcionando al 100%' },
+    { icon: 'Film', text: 'Películas (VOD) y Series en pausa temporal — volverán pronto' },
+    { icon: 'Zap', text: 'Anuncios deshabilitados para mayor fluidez y rendimiento' }
   ]
 };
