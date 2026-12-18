@@ -26,13 +26,13 @@ export const UPDATE_NOTICE_CONFIG = {
   // Títulos y textos por defecto
   title: 'Aviso Importante de la Plataforma',
   statusBadge: 'ESTADO DEL SERVICIO',
-  liveMessage: 'Todo el contenido en vivo funciona con normalidad, excepto las secciones de Películas (VOD) y Series que se encuentran en mantenimiento temporal y pronto se retomarán.',
-  welcomeMessage: 'Todo funciona con normalidad (TV Abierta y canales en vivo), excepto Películas (VOD) y Series que pronto se retomarán. ¡Gracias por tu paciencia!',
+  liveMessage: 'Todo el contenido (TV en vivo, Películas VOD y Series) se encuentra funcionando al 100% con normalidad.',
+  welcomeMessage: 'Todo funciona con normalidad: TV Abierta, canales en vivo, Películas (VOD) y Series al 100%. ¡Disfruta del contenido!',
 
   // Puntos clave de la actualización que se muestran en el Pop-up
   highlights: [
     { icon: 'ShieldCheck', text: 'TV Abierta y canales en vivo funcionando al 100%' },
-    { icon: 'Film', text: 'Películas (VOD) y Series en pausa temporal — volverán pronto' },
+    { icon: 'Film', text: 'Películas (VOD) y Series funcionando al 100%' },
     { icon: 'Zap', text: 'Anuncios deshabilitados para mayor fluidez y rendimiento' }
   ]
 };

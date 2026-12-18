@@ -19,10 +19,10 @@ function versionTrackerPlugin() {
           buildTime: buildTimestamp,
           buildDate: new Date(buildTimestamp).toISOString(),
           title: 'Aviso Importante de la Plataforma',
-          message: 'Todo el contenido en vivo funciona con normalidad, excepto Películas (VOD) y Series que se encuentran en mantenimiento temporal y pronto se retomarán.',
+          message: 'Todo el contenido (TV en vivo, Películas VOD y Series) se encuentra funcionando al 100% con normalidad.',
           highlights: [
             '🛡️ TV Abierta y canales en vivo funcionando al 100%',
-            '🎬 Películas (VOD) y Series en pausa temporal — volverán pronto',
+            '🎬 Películas (VOD) y Series funcionando al 100%',
             '⚡ Anuncios deshabilitados para mayor fluidez y rendimiento'
           ]
         }

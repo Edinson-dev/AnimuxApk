@@ -10,13 +10,13 @@
 
 export const MAINTENANCE_CONFIG = {
   // Cambia a `false` para desactivar el aviso por completo
-  enabled: true,
+  enabled: false,
 
   // Mostrar pop-up al abrir la aplicación (se muestra el de updateNotice para no duplicar modales)
   showPopupOnStart: false,
 
   // Mostrar banner informativo en la página de Inicio
-  showHomeBanner: true,
+  showHomeBanner: false,
 
   // Textos del aviso
   badge: 'MANTENIMIENTO TEMPORAL',

@@ -1,12 +1,12 @@
 {
   "version": "1.6",
-  "buildTime": 1796219754702,
-  "buildDate": "2026-12-02T13:55:54.702Z",
+  "buildTime": 1797606030758,
+  "buildDate": "2026-12-18T15:00:30.758Z",
   "title": "Aviso Importante de la Plataforma",
-  "message": "Todo el contenido en vivo funciona con normalidad, excepto Películas (VOD) y Series que se encuentran en mantenimiento temporal y pronto se retomarán.",
+  "message": "Todo el contenido (TV en vivo, Películas VOD y Series) se encuentra funcionando al 100% con normalidad.",
   "highlights": [
     "🛡️ TV Abierta y canales en vivo funcionando al 100%",
-    "🎬 Películas (VOD) y Series en pausa temporal — volverán pronto",
+    "🎬 Películas (VOD) y Series funcionando al 100%",
     "⚡ Anuncios deshabilitados para mayor fluidez y rendimiento"
   ]
 }
