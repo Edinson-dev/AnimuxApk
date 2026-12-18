@@ -9,16 +9,16 @@
 
 export const UPDATE_NOTICE_CONFIG = {
   // Activa o desactiva completamente el sistema de avisos
-  enabled: true,
+  enabled: false,
 
   // Si está en true, fuerza la aparición del Pop-up (útil para pruebas o mantenimientos)
   forceNotice: false,
 
   // Avisar a los usuarios activos cuando detectan que se compiló/desplegó una nueva versión
-  notifyOnLiveDeploy: true,
+  notifyOnLiveDeploy: false,
 
   // Avisar al abrir la app tras una compilación reciente
-  notifyOnFirstOpen: true,
+  notifyOnFirstOpen: false,
 
   // Intervalo de comprobación en vivo en segundos (comprueba si hay nueva compilación)
   checkIntervalSeconds: 30,

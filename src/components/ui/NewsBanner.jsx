@@ -3,6 +3,10 @@ import { Megaphone, X, ArrowRight } from 'lucide-react';
 
 export default function NewsBanner() {
   const [isVisible, setIsVisible] = useState(false);
+
+  // Deshabilitado para no mostrar pop-ups de novedades al iniciar
+  const ENABLED = false;
+  if (!ENABLED) return null;
   
   // ID de la noticia actual - si lo cambias, el banner volverá a aparecer para todos
 const NEWS_ID = 'news_v2_test';
