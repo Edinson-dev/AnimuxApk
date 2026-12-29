@@ -50,9 +50,11 @@ function safeReadJson(key, fallback) {
 }
 
 const APP_VERSION = version;
+const CURRENT_BUILD_TIME = typeof __APP_BUILD_TIME__ !== 'undefined' ? Number(__APP_BUILD_TIME__) : 0;
 
 export default function App() {
   const { t, translateCategory } = useTranslation();
+  const pendingAutoReloadRef = useRef(false);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -119,6 +121,87 @@ export default function App() {
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showTvGuide, setShowTvGuide] = useState(false);
   const [showDonate, setShowDonate] = useState(false);
+
+  // Actualización silenciosa automática (sin pop-ups) para evitar CSS/JS desincronizados en la PWA
+  const applySilentUpdate = useCallback(async (targetBuildTime = null) => {
+    const marker = String(targetBuildTime || 'sw');
+    const guardKey = `animux_auto_reloaded_${marker}`;
+    try {
+      if (sessionStorage.getItem(guardKey)) return;
+      sessionStorage.setItem(guardKey, '1');
+    } catch {}
+
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.filter((n) => n.includes('precache') || n.includes('html')).map((n) => caches.delete(n)));
+      }
+      if (updateServiceWorker) {
+        await updateServiceWorker(true);
+      }
+    } catch {}
+    window.location.reload();
+  }, [updateServiceWorker]);
+
+  useEffect(() => {
+    if (!needRefresh) return;
+    if (activeChannel) {
+      pendingAutoReloadRef.current = true;
+      return;
+    }
+    applySilentUpdate('sw');
+  }, [needRefresh, activeChannel, applySilentUpdate]);
+
+  useEffect(() => {
+    if (!activeChannel && pendingAutoReloadRef.current) {
+      pendingAutoReloadRef.current = false;
+      applySilentUpdate('sw');
+    }
+  }, [activeChannel, applySilentUpdate]);
+
+  useEffect(() => {
+    if (!CURRENT_BUILD_TIME) return;
+    let isChecking = false;
+
+    const checkVersion = async () => {
+      if (isChecking) return;
+      isChecking = true;
+      try {
+        const res = await fetch(`/version.json?_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const remoteBuildTime = Number(data?.buildTime);
+        if (remoteBuildTime && remoteBuildTime > CURRENT_BUILD_TIME) {
+          if (activeChannel) {
+            pendingAutoReloadRef.current = true;
+          } else {
+            await applySilentUpdate(remoteBuildTime);
+          }
+        }
+      } catch {
+        // Sin conexión o error de red: ignorar silenciosamente
+      } finally {
+        isChecking = false;
+      }
+    };
+
+    checkVersion();
+    const timer = setInterval(checkVersion, 5 * 60 * 1000);
+    const onFocus = () => checkVersion();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkVersion();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [activeChannel, applySilentUpdate]);
 
   useEffect(() => {
     applyTheme(getActiveTheme().id);
