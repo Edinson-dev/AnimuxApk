@@ -2,7 +2,7 @@ import React, { memo, useState, useCallback, useRef } from 'react';
 import { Play, Heart, Film, Tv, Eye } from 'lucide-react';
 import { getItemYear } from '../../utils/filters';
 
-const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onToggleFavorite }) {
+const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onToggleFavorite, channelNumber }) {
   const [imgError, setImgError] = useState(false);
   const [progress, setProgress] = useState(null);
 
@@ -31,12 +31,24 @@ const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onT
 
     checkProgress();
 
-    // Escuchar actualizaciones globales de progreso
+    // Escuchar actualizaciones globales de progreso solo para esta tarjeta
     const handleUpdate = (e) => {
-      const { channelId } = e.detail;
-      // Si el ID coincide o si es una serie y el ID podría ser de un episodio de esta serie
-      // (Para simplificar, re-comprobamos siempre que sea VOD y ocurra un evento)
-      if (isVOD) checkProgress();
+      if (!isVOD) return;
+      const updatedId = e?.detail?.channelId;
+      if (!updatedId) {
+        checkProgress();
+        return;
+      }
+      if (String(updatedId) === String(channel.id)) {
+        checkProgress();
+        return;
+      }
+      if (channel.isGroupRepresentative && channel.groupId) {
+        const lastEpisodeId = localStorage.getItem(`animux_last_episode_${channel.groupId}`);
+        if (lastEpisodeId && String(updatedId) === String(lastEpisodeId)) {
+          checkProgress();
+        }
+      }
     };
 
     window.addEventListener('animux_progress_updated', handleUpdate);
@@ -95,58 +107,81 @@ const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onT
       }}
       style={{ contain: 'layout style paint' }}
     >
-      <div className={`relative overflow-hidden rounded-2xl bg-[#0a0a0a] border border-white/5 transition-colors duration-200 group-hover:border-rose-500/30 ${isVOD ? 'aspect-[2/3]' : 'aspect-video'}`}>
+      <div className={`relative overflow-hidden rounded-2xl bg-[#0a0a0f] border border-white/[0.07] transition-all duration-200 group-hover:border-rose-500/40 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.65)] ${isVOD ? 'aspect-[2/3]' : 'aspect-video'}`}>
         {/* Fondo oscuro base optimizado */}
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-800/20 to-black/80 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.04] via-[#0d0d14] to-black z-0" />
         
         {imgError ? (
-          <div className="relative z-10 w-full h-full flex items-center justify-center bg-[#111]">
-            <span className="text-[10px] font-black text-white/30 uppercase tracking-widest text-center px-2 line-clamp-2">{displayName}</span>
+          <div
+            className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-2 px-3 text-center"
+            style={{ background: `radial-gradient(circle at 50% 35%, ${getCatColor()}28, #0c0c12 75%)` }}
+          >
+            {isVOD ? (
+              <Film className="w-7 h-7 text-white/35" />
+            ) : (
+              <Tv className="w-7 h-7 text-white/35" />
+            )}
+            <span className="text-[10px] font-black text-white/60 uppercase tracking-wider line-clamp-2 leading-tight">
+              {displayName}
+            </span>
           </div>
         ) : (
           <img 
             src={channel.logo || channel.poster} 
             alt={displayName} 
-            className={`relative z-10 w-full h-full shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] ${isVOD ? 'object-cover' : 'object-contain p-2 md:p-3'}`}
+            className={`relative z-10 w-full h-full shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-[1.03] ${isVOD ? 'object-cover' : 'object-contain p-2 md:p-3'}`}
             loading="lazy"
             decoding="async"
             onError={handleImgError}
           />
         )}
+
+        {/* Viñeta sutil inferior para que barra de progreso y metadatos resalten */}
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none z-10" />
         
         {/* Hover Overlay (Solo visible en hover/desktop) */}
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-          <div className="w-12 h-12 md:w-16 md:h-16 bg-rose-600 rounded-full flex items-center justify-center shadow-2xl scale-50 group-hover:scale-100 transition-transform duration-300">
-            <Play className="w-6 h-6 md:w-8 md:h-8 text-white fill-current ml-1" />
+        <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20">
+          <div className="w-12 h-12 md:w-14 md:h-14 bg-rose-600/95 rounded-full flex items-center justify-center shadow-[0_0_24px_rgba(225,29,72,0.55)] scale-75 group-hover:scale-100 transition-transform duration-200">
+            <Play className="w-5 h-5 md:w-6 md:h-6 text-white fill-current ml-0.5" />
           </div>
         </div>
 
         {/* Progress Bar (Solo VOD) */}
         {isVOD && progress && progress.percent > 0 && (
-          <div className="absolute bottom-0 left-0 right-0 h-[4px] bg-black/60 z-20 overflow-hidden">
+          <div className="absolute bottom-0 left-0 right-0 h-[4px] bg-black/75 z-30 overflow-hidden">
             <div 
-              className="h-full bg-gradient-to-r from-rose-600 to-rose-400 progress-glow transition-all duration-300" 
-              style={{ width: `${progress.percent}%` }} 
+              className="h-full bg-gradient-to-r from-rose-600 to-rose-400 progress-glow transition-all duration-300 rounded-r-full" 
+              style={{ width: `${Math.min(100, Math.max(0, progress.percent))}%` }} 
             />
           </div>
         )}
 
         {/* Quality/Type Badge */}
-        <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
-          <div className={`px-2 py-0.5 rounded-md flex items-center gap-1.5 badge-premium ${isVOD ? '' : 'bg-rose-600/80'}`}>
-            {!isVOD && (
-              <div className="flex items-center gap-0.5 h-2">
-                {/* Glow estático para reemplazar el pesado animate-pulse */}
-                <div className="w-[2px] h-2 bg-white/90 rounded-full shadow-[0_0_6px_rgba(255,255,255,0.9)]" />
-              </div>
+        <div className="absolute top-2 left-2 flex flex-col gap-1 z-30">
+          <div className="flex items-center gap-1">
+            {!isVOD && typeof channelNumber === 'number' && (
+              <span className="px-1.5 py-0.5 rounded-md bg-black/75 border border-white/15 backdrop-blur-md text-[8px] font-black text-white/90 tabular-nums">
+                {String(channelNumber).padStart(2, '0')}
+              </span>
             )}
-            <span className="text-[7px] font-black text-white uppercase tracking-widest">
-              {badgeText}
-            </span>
+            <div className={`px-2 py-0.5 rounded-md flex items-center gap-1.5 backdrop-blur-md border border-white/10 badge-premium ${isVOD ? '' : 'bg-rose-600/90'}`}>
+              {!isVOD && (
+                <span className="w-1.5 h-1.5 bg-white rounded-full shadow-[0_0_6px_rgba(255,255,255,0.95)]" />
+              )}
+              <span className="text-[7px] font-black text-white uppercase tracking-widest">
+                {badgeText}
+              </span>
+            </div>
           </div>
           
+          {isVOD && progress && progress.percent >= 90 && (
+            <span className="px-2 py-0.5 w-fit rounded-md bg-emerald-600/90 border border-emerald-400/30 text-white text-[7px] font-black uppercase tracking-wider shadow-md">
+              ✓ VISTO
+            </span>
+          )}
+
           {channel.isNew && (
-            <span className="px-2 py-0.5 text-white rounded-md text-[7px] font-black uppercase tracking-tighter top-10-badge">
+            <span className="px-2 py-0.5 w-fit text-white rounded-md text-[7px] font-black uppercase tracking-tighter top-10-badge shadow-md">
               TOP 10
             </span>
           )}
@@ -157,6 +192,7 @@ const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onT
           <button 
             ref={favBtnRef}
             tabIndex={0}
+            aria-label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
             onClick={(e) => {
               e.stopPropagation();
               // Trigger heart burst
@@ -168,7 +204,7 @@ const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onT
               onToggleFavorite(channel.id);
             }}
             onKeyDown={handleFavKey}
-            className={`absolute top-3 right-3 p-2 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-white ${isFavorite ? 'bg-rose-600 border-rose-600 text-white' : 'bg-black/60 border-white/10 text-white/70'}`}
+            className={`absolute top-2.5 right-2.5 p-2 rounded-full border backdrop-blur-md transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-white z-30 ${isFavorite ? 'bg-rose-600 border-rose-500 text-white shadow-[0_0_12px_rgba(225,29,72,0.5)]' : 'bg-black/55 border-white/15 text-white/75 hover:text-white hover:bg-black/75'}`}
           >
             <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
           </button>
@@ -212,6 +248,7 @@ const ChannelCard = memo(function ChannelCard({ channel, onPlay, isFavorite, onT
   return (
     prevProps.channel?.id === nextProps.channel?.id &&
     prevProps.isFavorite === nextProps.isFavorite &&
+    prevProps.channelNumber === nextProps.channelNumber &&
     prevProps.onPlay === nextProps.onPlay &&
     prevProps.onToggleFavorite === nextProps.onToggleFavorite
   );

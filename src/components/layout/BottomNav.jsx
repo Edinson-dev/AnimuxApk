@@ -14,14 +14,20 @@ export default function BottomNav({ activeCategory, setActiveCategory, onSearchO
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-2.5 sm:bottom-4 left-2.5 sm:left-4 right-2.5 sm:right-4 z-[70] safe-area-bottom pointer-events-none">
-      <div className="flex items-center justify-around bg-[#08080a]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.9)] p-1 pointer-events-auto">
+    <nav
+      className="md:hidden fixed bottom-2.5 sm:bottom-4 left-2.5 sm:left-4 right-2.5 sm:right-4 z-[70] safe-area-bottom pointer-events-none"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      aria-label="Navegación principal"
+    >
+      <div className="flex items-center justify-around bg-[#08080c]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.92)] p-1.5 pointer-events-auto">
         {bottomTabs.map(({ key, label, Icon }) => {
           const isActive = key !== '__search' && activeCategory === key;
           
           return (
             <button
               key={key}
+              aria-label={label}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 if (key === '__search') { 
                   onSearchOpen?.(); 

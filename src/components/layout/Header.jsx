@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Bell, X, RefreshCw, Download, CheckCircle, WifiOff, Smile, Scale, Shield, Tv, Zap, Palette, Flame, Sparkles, Film, Trophy, Compass, Globe } from 'lucide-react';
+import { Search, Bell, X, RefreshCw, Download, CheckCircle, WifiOff, Smile, Scale, Shield, Tv, Zap, Palette, Flame, Sparkles, Film, Trophy, Compass, Globe, Clock } from 'lucide-react';
 import { THEMES, getActiveTheme, applyTheme } from '../../utils/theme';
 import { useTranslation } from '../../utils/i18n.jsx';
 
@@ -28,6 +28,34 @@ export default function Header({
   const [currentTheme, setCurrentTheme] = useState(getActiveTheme());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState(() => {
+    try {
+      const saved = localStorage.getItem('animux_recent_searches');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const saveRecentSearch = (term) => {
+    const clean = String(term || '').trim();
+    if (clean.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [clean, ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+      try {
+        localStorage.setItem('animux_recent_searches', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const clearRecentSearches = () => {
+    setRecentSearches([]);
+    try {
+      localStorage.removeItem('animux_recent_searches');
+    } catch {}
+  };
 
   const panelRef = useRef(null);
 
@@ -141,6 +169,12 @@ export default function Header({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 250)}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  saveRecentSearch(searchQuery);
+                  setIsSearchFocused(false);
+                }
+              }}
               className="bg-transparent border-none outline-none text-[11px] font-medium text-white w-full placeholder:text-gray-500"
             />
             {searchQuery && (
@@ -150,9 +184,43 @@ export default function Header({
             )}
           </div>
 
-          {/* Quick Moods & Suggestions Overlay */}
+          {/* Quick Moods & Recent Searches Overlay */}
           {isSearchFocused && !searchQuery && (
             <div className="absolute top-12 left-0 right-0 p-4 bg-[#0c0c0f]/98 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl z-[90] animate-slide-up space-y-3">
+              {recentSearches.length > 0 && (
+                <div className="space-y-2 pb-2 border-b border-white/10">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-rose-500" />
+                      Recientes
+                    </h4>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => { e.preventDefault(); clearRecentSearches(); }}
+                      className="text-[9px] font-bold text-gray-500 hover:text-rose-400 uppercase tracking-wider cursor-pointer"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setSearchQuery(term);
+                          saveRecentSearch(term);
+                          setIsSearchFocused(false);
+                        }}
+                        className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-rose-600/25 border border-white/10 text-[10px] font-bold text-gray-200 hover:text-white transition-colors cursor-pointer"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
                   <Sparkles className="w-3 h-3 text-rose-500" />
@@ -163,7 +231,12 @@ export default function Header({
                 {moods.map((mood) => (
                   <button
                     key={mood.label}
-                    onClick={() => setSearchQuery(mood.query)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setSearchQuery(mood.query);
+                      saveRecentSearch(mood.query);
+                      setIsSearchFocused(false);
+                    }}
                     className={`p-2 rounded-xl bg-gradient-to-r ${mood.gradient} border ${mood.border} text-left text-[10px] font-extrabold text-gray-200 hover:text-white hover:scale-[1.02] transition-all cursor-pointer`}
                   >
                     {mood.label}
@@ -460,6 +533,7 @@ export default function Header({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
+                    saveRecentSearch(searchQuery);
                     setIsSearchOpen(false);
                   }
                 }}
@@ -479,21 +553,60 @@ export default function Header({
           {/* Scrollable mood & result area */}
           <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar pb-32 bg-[#000000]">
             {!searchQuery && (
-              <div className="space-y-4">
-                <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                  {t('what_to_watch')}
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {moods.map((mood) => (
-                    <button
-                      key={mood.label}
-                      onClick={() => { setSearchQuery(mood.query); setIsSearchOpen(false); }}
-                      className={`p-4 rounded-2xl bg-gradient-to-r ${mood.gradient} border ${mood.border} text-left text-xs font-black text-white active:scale-95 transition-all shadow-md`}
-                    >
-                      {mood.label}
-                    </button>
-                  ))}
+              <div className="space-y-5">
+                {recentSearches.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 text-rose-500" />
+                        Recientes
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={clearRecentSearches}
+                        className="text-[10px] font-bold text-gray-500 hover:text-rose-400 uppercase tracking-wider cursor-pointer"
+                      >
+                        Limpiar
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(term);
+                            saveRecentSearch(term);
+                            setIsSearchOpen(false);
+                          }}
+                          className="px-3.5 py-2 rounded-full bg-white/[0.08] border border-white/15 text-xs font-bold text-white active:scale-95 transition-all"
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-4">
+                  <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                    {t('what_to_watch')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {moods.map((mood) => (
+                      <button
+                        key={mood.label}
+                        onClick={() => {
+                          setSearchQuery(mood.query);
+                          saveRecentSearch(mood.query);
+                          setIsSearchOpen(false);
+                        }}
+                        className={`p-4 rounded-2xl bg-gradient-to-r ${mood.gradient} border ${mood.border} text-left text-xs font-black text-white active:scale-95 transition-all shadow-md`}
+                      >
+                        {mood.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

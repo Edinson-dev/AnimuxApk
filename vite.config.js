@@ -119,8 +119,9 @@ export default defineConfig({
 
       // Workbox strategies for offline support
       workbox: {
-        // Precache all build assets
+        // Precache all build assets (exclude AdminPanel chunk for regular users)
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/AdminPanel-*.js'],
 
         // Clean old caches on SW update
         cleanupOutdatedCaches: true,

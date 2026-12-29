@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { X, Scale, Shield, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import Header from './components/layout/Header';
@@ -8,8 +8,6 @@ import CategoryBar from './components/layout/CategoryBar';
 import BottomNav from './components/layout/BottomNav';
 import ChannelCard from './components/ui/ChannelCard';
 import LazyRow from './components/ui/LazyRow';
-import Player from './components/core/Player';
-import DetailsModal from './components/ui/DetailsModal';
 import Skeleton from './components/ui/Skeleton';
 import Toast, { toast } from './components/ui/Toast';
 import NewsBanner from './components/ui/NewsBanner';
@@ -22,11 +20,6 @@ import { ADS_CONFIG, shouldShowPreroll } from './config/ads';
 
 import { db } from './config/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import AdminPanel from './components/core/AdminPanel';
-import LegalModal from './components/ui/LegalModal';
-import InstallGuide from './components/ui/InstallGuide';
-import TvGuideModal from './components/ui/TvGuideModal';
-import DonateModal from './components/ui/DonateModal';
 import { sendTelegramMessage } from './config/telegram';
 import { translateCat, matchesCat } from './utils/categories';
 import { matchesYear, matchesGenre, applySorting } from './utils/filters';
@@ -38,6 +31,24 @@ import { usePlatformUpdate } from './hooks/usePlatformUpdate';
 import { version } from '../package.json';
 import { useTranslation } from './utils/i18n.jsx';
 
+// Carga diferida de módulos pesados que solo se necesitan bajo demanda
+const Player = lazy(() => import('./components/core/Player'));
+const DetailsModal = lazy(() => import('./components/ui/DetailsModal'));
+const AdminPanel = lazy(() => import('./components/core/AdminPanel'));
+const LegalModal = lazy(() => import('./components/ui/LegalModal'));
+const InstallGuide = lazy(() => import('./components/ui/InstallGuide'));
+const TvGuideModal = lazy(() => import('./components/ui/TvGuideModal'));
+const DonateModal = lazy(() => import('./components/ui/DonateModal'));
+
+function safeReadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const APP_VERSION = version;
 
 export default function App() {
@@ -48,8 +59,8 @@ export default function App() {
   } = useRegisterSW({
     onRegistered(r) {
       if (!r) return;
-      // Chequeo periódico cada 30 segundos
-      setInterval(() => { try { r.update(); } catch(_) {} }, 30 * 1000);
+      // Chequeo periódico cada 5 minutos (focus/visibilitychange ya revisan al instante)
+      setInterval(() => { try { r.update(); } catch(_) {} }, 5 * 60 * 1000);
       // Chequeo inmediato al reenfocar la ventana o volver a la app
       window.addEventListener('focus', () => { try { r.update(); } catch(_) {} });
       document.addEventListener('visibilitychange', () => {
@@ -64,8 +75,8 @@ export default function App() {
   const [localMovies, setLocalMovies] = useState([]);
   const [cloudCategories, setCloudCategories] = useState([]);
 
-  const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('animux_favs') || '[]'));
-  const [recentlyWatched, setRecentlyWatched] = useState(() => JSON.parse(localStorage.getItem('animux_recent') || '[]'));
+  const [favorites, setFavorites] = useState(() => safeReadJson('animux_favs', []));
+  const [recentlyWatched, setRecentlyWatched] = useState(() => safeReadJson('animux_recent', []));
   const [activeCategory, setActiveCategory] = useState('Inicio');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChannel, setActiveChannel] = useState(null);
@@ -74,7 +85,7 @@ export default function App() {
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
-  const [brokenChannels, setBrokenChannels] = useState(() => JSON.parse(localStorage.getItem('animux_broken') || '[]'));
+  const [brokenChannels, setBrokenChannels] = useState(() => safeReadJson('animux_broken', []));
   const [showAdmin, setShowAdmin] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -588,10 +599,14 @@ export default function App() {
             {activeCategory === 'Inicio' && !searchQuery && !isCustomFiltering ? (
               <div className="space-y-6 md:space-y-8 animate-fade-in">
                 <Hero
-                  featuredChannel={
+                  featuredItems={
                     isKidsMode
-                      ? allUnique.find(c => (c.category || '').toLowerCase().includes('infantil') && c.featured) || allUnique.find(c => (c.category || '').toLowerCase().includes('infantil')) || allUnique[0]
-                      : allUnique.find(m => m.featured) || allUnique[0]
+                      ? allUnique.filter(c => (c.category || '').toLowerCase().includes('infantil') && c.featured).slice(0, 5).length > 0
+                        ? allUnique.filter(c => (c.category || '').toLowerCase().includes('infantil') && c.featured).slice(0, 5)
+                        : allUnique.filter(c => (c.category || '').toLowerCase().includes('infantil')).slice(0, 5)
+                      : allUnique.filter(m => m.featured).slice(0, 5).length > 0
+                        ? allUnique.filter(m => m.featured).slice(0, 5)
+                        : allUnique.slice(0, 5)
                   }
                   onPlay={handlePlay}
                   onDetails={setSelectedDetail}
@@ -670,7 +685,7 @@ export default function App() {
                   <div className="space-y-6 md:space-y-8">
                     {/* Fila: Películas (VOD) */}
                     {allUnique.filter(c => matchesCat(c, 'cine (vod)')).length > 0 && (
-                      <LazyRow>
+                      <LazyRow aspect="poster" placeholderHeight={320}>
                         <div className="space-y-4 md:space-y-5">
                           <div className="flex items-center gap-3">
                             <div className="w-1.5 h-6 bg-rose-600 rounded-full" />
@@ -689,7 +704,7 @@ export default function App() {
 
                     {/* Fila: Series (VOD) */}
                     {groupedChannels.filter(c => matchesCat(c, 'series (vod)')).length > 0 && (
-                      <LazyRow>
+                      <LazyRow aspect="poster" placeholderHeight={320}>
                         <div className="space-y-4 md:space-y-5">
                           <div className="flex items-center gap-3">
                             <div className="w-1.5 h-6 bg-rose-600 rounded-full" />
@@ -896,44 +911,46 @@ export default function App() {
 
       <BottomNav activeCategory={activeCategory} setActiveCategory={setActiveCategory} onSearchOpen={() => setIsSearchOpen(true)} />
 
-      {activeChannel && (
-        <Player
-          channel={activeChannel}
-          playlist={allUnique}
-          onPlayNext={(c) => setActiveChannel(c)}
-          onReportBroken={handleReportBroken}
-          onClose={handleClosePlayer}
-          isFavorite={favorites.includes(String(activeChannel.id))}
-          onToggleFavorite={() => handleToggleFavorite(activeChannel.id)}
-        />
-      )}
-      {selectedDetail && (
-        <DetailsModal 
-          channel={selectedDetail} 
-          onClose={() => setSelectedDetail(null)} 
-          onPlay={setActiveChannel} 
-          isFavorite={favorites.includes(String(selectedDetail.id))}
-          allChannels={allUnique}
-        />
-      )}
-      {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} onUpdate={loadData} />}
-      {showLegal && <LegalModal onClose={() => setShowLegal(false)} />}
-      {showTvGuide && <TvGuideModal onClose={() => setShowTvGuide(false)} />}
-      {showDonate && <DonateModal onClose={() => setShowDonate(false)} />}
-      {showInstallGuide && (
-        <InstallGuide
-          onClose={() => setShowInstallGuide(false)}
-          onInstall={() => {
-            if (deferredPrompt) {
-              deferredPrompt.prompt();
-              deferredPrompt.userChoice.then(() => {
-                setDeferredPrompt(null);
-                setShowInstall(false);
-              });
-            }
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {activeChannel && (
+          <Player
+            channel={activeChannel}
+            playlist={allUnique}
+            onPlayNext={(c) => setActiveChannel(c)}
+            onReportBroken={handleReportBroken}
+            onClose={handleClosePlayer}
+            isFavorite={favorites.includes(String(activeChannel.id))}
+            onToggleFavorite={() => handleToggleFavorite(activeChannel.id)}
+          />
+        )}
+        {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} onUpdate={loadData} />}
+        {showLegal && <LegalModal onClose={() => setShowLegal(false)} />}
+        {showTvGuide && <TvGuideModal onClose={() => setShowTvGuide(false)} />}
+        {showDonate && <DonateModal onClose={() => setShowDonate(false)} />}
+        {showInstallGuide && (
+          <InstallGuide
+            onClose={() => setShowInstallGuide(false)}
+            onInstall={() => {
+              if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                  setDeferredPrompt(null);
+                  setShowInstall(false);
+                });
+              }
+            }}
+          />
+        )}
+        {selectedDetail && (
+          <DetailsModal 
+            channel={selectedDetail} 
+            onClose={() => setSelectedDetail(null)} 
+            onPlay={setActiveChannel} 
+            isFavorite={favorites.includes(String(selectedDetail.id))}
+            allChannels={allUnique}
+          />
+        )}
+      </Suspense>
 
       {showPlatformUpdate && (
         <PlatformUpdateModal

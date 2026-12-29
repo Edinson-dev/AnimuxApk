@@ -1,3 +1,42 @@
+function isAllowedTargetUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '::1' ||
+    host === '0.0.0.0' ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function resolveM3U8Url(raw, baseUrlObj, basePath) {
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw;
+  }
+  if (raw.startsWith('//')) {
+    return `${baseUrlObj.protocol}${raw}`;
+  }
+  if (raw.startsWith('/')) {
+    return baseUrlObj.origin + raw;
+  }
+  return basePath + raw;
+}
+
 export async function onRequest(context) {
   const { request } = context;
   const urlParams = new URL(request.url);
@@ -21,8 +60,17 @@ export async function onRequest(context) {
     });
   }
 
+  const parsedTarget = isAllowedTargetUrl(target);
+  if (!parsedTarget) {
+    return new Response(JSON.stringify({ error: 'URL no permitida' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    });
+  }
+
   try {
     const targetLower = target.toLowerCase();
+    const targetHost = parsedTarget.hostname.toLowerCase();
     const isVideoSegment = targetLower.includes('.ts') || targetLower.includes('.mp4') || targetLower.includes('.m4s') || targetLower.includes('.aac');
     const isM3U8 = targetLower.includes('.m3u8') || targetLower.includes('/play/');
 
@@ -31,12 +79,12 @@ export async function onRequest(context) {
       'https://animux-relay-w3of.onrender.com',
     ];
     // Bloqueo de Cloudflare en rangos de IPs colombianas (181.x, 190.x) o dominios protegidos
-    const BLOCKED_IPS = ['181.', '190.'];
-    const needsRelay = BLOCKED_IPS.some(ip => target.includes(ip)) || 
+    const needsRelay = targetHost.startsWith('181.') ||
+                       targetHost.startsWith('190.') ||
                        /:\d{4,5}\/play\//.test(target) ||
-                       targetLower.includes('fubo18.com') || 
-                       targetLower.includes('latamvidzfy.org') || 
-                       targetLower.includes('vivolatamz.org');
+                       targetHost.includes('fubo18.com') ||
+                       targetHost.includes('latamvidzfy.org') ||
+                       targetHost.includes('vivolatamz.org');
 
     // Timeout 12s — evita que Cloudflare se cuelgue con IPs inaccesibles
     const controller = new AbortController();
@@ -166,39 +214,18 @@ export async function onRequest(context) {
 
         // Segmentos y sub-playlists (líneas sin #)
         if (line && !line.startsWith('#')) {
-          let abs;
-          if (line.startsWith('http://') || line.startsWith('https://')) {
-            abs = line;
-          } else if (line.startsWith('//')) {
-            abs = 'http:' + line;
-          } else if (line.startsWith('/')) {
-            abs = baseUrlObj.origin + line;
-          } else {
-            abs = basePath + line;
-          }
+          const abs = resolveM3U8Url(line, baseUrlObj, basePath);
           lines[i] = proxyBase + encodeURIComponent(abs);
         }
-        // EXT-X-MEDIA (pistas de audio separadas)
-        else if (line.startsWith('#EXT-X-MEDIA')) {
+        // EXT-X-MEDIA, EXT-X-KEY, EXT-X-MAP (URIs en tags HLS)
+        else if (
+          line.startsWith('#EXT-X-MEDIA') ||
+          line.startsWith('#EXT-X-KEY') ||
+          line.startsWith('#EXT-X-MAP')
+        ) {
           const m = line.match(/URI="([^"]+)"/);
           if (m) {
-            const abs = m[1].startsWith('http') ? m[1] : (m[1].startsWith('/') ? baseUrlObj.origin + m[1] : basePath + m[1]);
-            lines[i] = line.replace(`URI="${m[1]}"`, `URI="${proxyBase + encodeURIComponent(abs)}"`);
-          }
-        }
-        // EXT-X-KEY (cifrado)
-        else if (line.startsWith('#EXT-X-KEY')) {
-          const m = line.match(/URI="([^"]+)"/);
-          if (m) {
-            const abs = m[1].startsWith('http') ? m[1] : (m[1].startsWith('/') ? baseUrlObj.origin + m[1] : basePath + m[1]);
-            lines[i] = line.replace(`URI="${m[1]}"`, `URI="${proxyBase + encodeURIComponent(abs)}"`);
-          }
-        }
-        // EXT-X-MAP (init segment CMAF)
-        else if (line.startsWith('#EXT-X-MAP')) {
-          const m = line.match(/URI="([^"]+)"/);
-          if (m) {
-            const abs = m[1].startsWith('http') ? m[1] : (m[1].startsWith('/') ? baseUrlObj.origin + m[1] : basePath + m[1]);
+            const abs = resolveM3U8Url(m[1], baseUrlObj, basePath);
             lines[i] = line.replace(`URI="${m[1]}"`, `URI="${proxyBase + encodeURIComponent(abs)}"`);
           }
         }

@@ -51,14 +51,42 @@ app.post('/api/refresh', async (req, res) => {
     }
 });
 
+function isAllowedProxyUrl(rawUrl) {
+    let parsed;
+    try {
+        parsed = new URL(rawUrl);
+    } catch {
+        return null;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return null;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (
+        host === 'localhost' ||
+        host === '::1' ||
+        host === '0.0.0.0' ||
+        /^127\./.test(host) ||
+        /^10\./.test(host) ||
+        /^169\.254\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+        return null;
+    }
+    return parsed;
+}
+
 // 3. Proxy para saltar bloqueos de Mixed Content (HTTP en HTTPS) y soporte Relay
 app.get(['/api/proxy', '/proxy'], async (req, res) => {
     const targetUrl = req.query.url;
     if (!targetUrl) return res.status(400).send('URL requerida');
 
+    const urlObj = isAllowedProxyUrl(targetUrl);
+    if (!urlObj) return res.status(400).send('URL no permitida');
+
     let streamRequest;
     try {
-        const urlObj = new URL(targetUrl);
         const headers = {
             'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
             'Accept': '*/*'
@@ -89,7 +117,7 @@ app.get(['/api/proxy', '/proxy'], async (req, res) => {
         if (streamRequest.headers['content-length']) {
             res.set('Content-Length', streamRequest.headers['content-length']);
         }
-        
+
         // Pipe the stream
         streamRequest.data.pipe(res);
 
@@ -104,11 +132,6 @@ app.get(['/api/proxy', '/proxy'], async (req, res) => {
             streamRequest.data.destroy();
         });
 
-        streamRequest.data.on('error', (err) => {
-            console.error('[Proxy Stream Error]:', err.message);
-            if (!res.headersSent) res.status(500).send('Error en el flujo de datos');
-            streamRequest.data.destroy();
-        });
 
     } catch (err) {
         console.error('[Proxy Fatal Error]:', err.message);
@@ -144,15 +167,15 @@ const init = async () => {
     if (!fs.existsSync(dataDir)) {
         fs.mkdirSync(dataDir);
     }
-    
+
     // Cargar del disco
     loadChannelsFromDisk();
-    
+
     // Primer Arranque si no hay datos consolidados
     if (channelsConfig.channels.length === 0) {
         console.log('[Backend] Detectada base de datos nueva o vacía. Iniciando escaneo de canales por primera vez...');
         console.log('[Backend] Por favor, ten paciencia, escanear 1500+ urls a través de internet tomará unos minutos.');
-        
+
         // Peticion asíncrona (el server enciende de todas maneras)
         fetchAndValidateChannels().then(newChannels => {
             if (newChannels) channelsConfig = { channels: newChannels };

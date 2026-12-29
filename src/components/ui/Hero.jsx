@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Play, Info, Shield, Sparkles, Star, Film, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Play, Info, Shield, Film, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '../../utils/i18n.jsx';
 
 const getDominantColor = (imgSrc, onResult) => {
@@ -23,11 +23,22 @@ const getDominantColor = (imgSrc, onResult) => {
   } catch { onResult(150, 10, 30); }
 };
 
-export default function Hero({ featuredChannel, onPlay, onDetails }) {
+export default function Hero({ featuredChannel, featuredItems, onPlay, onDetails }) {
   const { t, translateCategory } = useTranslation();
   const [bgRgb, setBgRgb] = useState('150,10,30');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const heroImage = featuredChannel?.backdrop || featuredChannel?.poster || featuredChannel?.logo;
+  const slides = useMemo(() => {
+    if (Array.isArray(featuredItems) && featuredItems.length > 0) {
+      return featuredItems.filter(Boolean).slice(0, 5);
+    }
+    return featuredChannel ? [featuredChannel] : [];
+  }, [featuredItems, featuredChannel]);
+
+  const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const current = slides[safeIndex] || null;
+  const heroImage = current?.backdrop || current?.poster || current?.logo;
 
   useEffect(() => {
     if (heroImage) {
@@ -35,15 +46,30 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
     }
   }, [heroImage]);
 
-  if (!featuredChannel) return null;
+  useEffect(() => {
+    if (slides.length <= 1 || isPaused) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [slides.length, isPaused]);
 
-  const displayName = featuredChannel.displayName || featuredChannel.title || featuredChannel.name || t('featured_title');
-  const description = featuredChannel.description || featuredChannel.synopsis || t('default_hero_desc');
-  const year = featuredChannel.year || '2024';
-  const categoryLabel = translateCategory(featuredChannel.category);
+  if (!current) return null;
+
+  const displayName = current.displayName || current.title || current.name || t('featured_title');
+  const description = current.description || current.synopsis || t('default_hero_desc');
+  const year = current.year || '2024';
+  const categoryLabel = translateCategory(current.category);
+
+  const goPrev = () => setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  const goNext = () => setActiveIndex((prev) => (prev + 1) % slides.length);
 
   return (
-    <div className="relative w-full min-h-[340px] sm:min-h-[400px] md:h-[68vh] md:min-h-[480px] max-h-[720px] flex flex-col justify-end overflow-hidden group mb-4 md:mb-8 animate-fade-in bg-[#070709] rounded-2xl md:rounded-3xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
+    <div
+      className="relative w-full min-h-[340px] sm:min-h-[400px] md:h-[68vh] md:min-h-[480px] max-h-[720px] flex flex-col justify-end overflow-hidden group mb-4 md:mb-8 animate-fade-in bg-[#070709] rounded-2xl md:rounded-3xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.9)]"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
 
       {/* Adaptive ambient color glow */}
       <div
@@ -52,7 +78,7 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
       />
 
       {/* Background Poster Image */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
+      <div className="absolute inset-0 z-0 overflow-hidden" key={current.id || safeIndex}>
         <img
           src={heroImage}
           alt={displayName}
@@ -63,10 +89,33 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
           }}
         />
         {/* Cinematic Multi-angle Shadow Gradients for 100% text readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/80 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#070709] via-[#070709]/60 to-transparent max-w-3xl" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#070709] via-[#070709]/65 to-transparent max-w-3xl" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#070709]/70 to-transparent" />
+        <div className="absolute inset-0 bg-black/20" />
       </div>
+
+      {/* Carousel arrows (desktop hover) */}
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Destacado anterior"
+            className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-black/45 hover:bg-black/75 border border-white/15 text-white/80 hover:text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Siguiente destacado"
+            className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-black/45 hover:bg-black/75 border border-white/15 text-white/80 hover:text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </>
+      )}
 
       {/* Content pinned to bottom with clean hierarchy */}
       <div className="relative z-10 w-full p-4 sm:p-7 md:p-12 max-w-4xl space-y-3.5 md:space-y-5">
@@ -77,7 +126,7 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap animate-slide-up">
             <span className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-rose-600 to-rose-700 text-white text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-rose-600/30">
               <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
-              {featuredChannel.isNew ? t('exclusive_premiere') : t('trending')}
+              {current.isNew ? t('exclusive_premiere') : t('trending')}
             </span>
 
             {categoryLabel && (
@@ -116,7 +165,7 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5 md:gap-4 pt-1 animate-slide-up animation-delay-300">
           <button
-            onClick={() => onPlay(featuredChannel)}
+            onClick={() => onPlay(current)}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-6 py-3.5 md:px-9 md:py-4 bg-gradient-to-r from-rose-600 via-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white rounded-2xl font-black text-xs md:text-sm uppercase tracking-[0.15em] transition-all shadow-xl shadow-rose-600/40 hover:shadow-rose-600/60 active:scale-95 group/btn cursor-pointer"
           >
             <Play className="w-4 h-4 md:w-5 md:h-5 fill-current transition-transform group-hover/btn:scale-110" />
@@ -124,7 +173,7 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
           </button>
           
           <button
-            onClick={() => onDetails(featuredChannel)}
+            onClick={() => onDetails(current)}
             className="flex items-center justify-center gap-2 px-4 py-3.5 md:px-7 md:py-4 bg-white/10 hover:bg-white/20 text-white border border-white/20 hover:border-white/35 rounded-2xl font-black text-xs md:text-sm uppercase tracking-[0.15em] backdrop-blur-xl transition-all active:scale-95 cursor-pointer shadow-lg"
             title={t('details')}
           >
@@ -133,6 +182,23 @@ export default function Hero({ featuredChannel, onPlay, onDetails }) {
           </button>
         </div>
       </div>
+
+      {/* Slide indicators */}
+      {slides.length > 1 && (
+        <div className="absolute bottom-4 right-5 md:bottom-8 md:right-10 z-20 flex items-center gap-1.5">
+          {slides.map((item, idx) => (
+            <button
+              key={item.id || idx}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={`Ver destacado ${idx + 1}`}
+              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                idx === safeIndex ? 'w-6 bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]' : 'w-1.5 bg-white/35 hover:bg-white/65'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
